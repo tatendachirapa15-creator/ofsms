@@ -68,7 +68,7 @@ export default function App(){
   const myMarks = profile?.role==='parent' ? marks.filter(m=>myChildren.some(c=>c.id===m.student_id)) : profile?.role==='student' ? marks.filter(m=>{ const me=students.find(s=>s.id===profile.student_id); return me && m.student_id===me.id }) : marks
   const myFees = profile?.role==='parent' ? fees.filter(f=>myChildren.some(c=>c.id===f.student_id)) : fees
 
-  const nav = profile?.role==='parent' ? ['dashboard','my-children','results','fees','assignments','announcements'] : profile?.role==='student' ? ['dashboard','results','assignments','announcements'] : ['dashboard','students','assignments','marks','attendance','fees','id-cards','announcements']
+  const nav = profile?.role==='parent' ? ['dashboard','my-children','results','fees','assignments','timetable','announcements'] : profile?.role==='student' ? ['dashboard','results','assignments','timetable','announcements'] : ['dashboard','students','teachers','parents','assignments','marks','attendance','fees','timetable','id-cards','announcements']
 
   return <div style={{display:'flex',minHeight:'100vh',background:'#f1f5f9',fontFamily:'sans-serif'}}>
     <div style={{width:220,background:'#1e293b',color:'#fff',padding:20}}><h2>🎓 OFSMS</h2><p style={{fontSize:12,opacity:.7}}>{profile?.full_name||user.email}<br/>Role: <b>{profile?.role||'...'}</b></p>{nav.map(n=><button key={n} onClick={()=>setPage(n)} style={{display:'block',width:'100%',textAlign:'left',padding:10,margin:'4px 0',borderRadius:8,border:'none',background:page===n?'#2563eb':'transparent',color:'#fff',textTransform:'capitalize'}}>{n.replace('-',' ')}</button>)}<button onClick={()=>supabase.auth.signOut()} style={{marginTop:20,padding:10,width:'100%',borderRadius:8}}>Logout</button></div>
