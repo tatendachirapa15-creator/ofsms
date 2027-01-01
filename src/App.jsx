@@ -31,24 +31,23 @@ export default function App(){
   const [reportClass, setReportClass] = useState('F1A'); const [idStudent, setIdStudent] = useState('');
   useEffect(()=>{ window.addEventListener('online', ()=>setOnline(true)); window.addEventListener('offline', ()=>setOnline(false)); loadAll(); },[]);
   async function loadAll(){ setStudents(await db.students.toArray()); setTeachers(await db.teachers.toArray()); setFees(await db.fees.toArray()); setAudit((await db.audit_logs.toArray()).reverse().slice(0,50)); setAttendance(await db.attendance.toArray()); setMarks(await db.marks.toArray()); setMessages((await db.messages.toArray()).reverse()); setPending(await db.sync_queue.count()); }
-    async function login(){
-    if(!online){
-      if(password===OFFLINE_PIN){ setUser({name:'Admin', email, role:'Super Admin', photo:'👨‍💼'}); await addAudit(email,'Admin','Offline Login','PIN Login'); loadAll(); }
-      else alert('Wrong Offline PIN');
-      return;
-    }
-    if(!email.includes('@')) return alert('Enter real email');
-    const { error } = await supabase.auth.signInWithOtp({ email });
-    if(error) return alert('OTP send failed: '+error.message);
-    setStep(2);
-    alert('✅ Real OTP sent to '+email);
+async function login(){
+  if(offline){
+    if(password===OFFLINE_PIN){ setUser({name:'Admin', email, role:'Super Admin'}); return; }
+    else return alert('Wrong Offline PIN');
   }
-  async function verifyOtp(){
-  const { data, error } = await supabase.auth.verifyOtp({ email, token: otp, type: 'email' });
-  if(error) return alert('Wrong / expired OTP: '+error.message);
-  setUser({name: email.split('@')[0], email, role:'Super Admin', photo:'👨‍💼'});
-  await addAudit(email,'Admin','Logged In','Real Email OTP');
-  loadAll();
+  if(!email.includes('@')) return alert('Enter real email');
+  if(!password) return alert('Enter password');
+  let { error } = await supabase.auth.signInWithPassword({ email, password });
+  if(error){
+    // First time? Create account then login
+    const { error: signError } = await supabase.auth.signUp({ email, password });
+    if(signError) return alert(error.message);
+    const res2 = await supabase.auth.signInWithPassword({ email, password });
+    if(res2.error) return alert('Account created! Click Login again');
+  }
+  setUser((await supabase.auth.getUser()).data.user);
+}
 }
 
   async function addStudent(){ if(!sName||!sPhone) return alert('Fill name + phone'); const num='SCH'+String(students.length+1).padStart(3,'0'); await db.students.add({student_number:num, name:sName, class_id:sClass, phone:sPhone, sync_status: online?'synced':'pending'}); if(!online) await db.sync_queue.add({table_name:'students'}); await addAudit(email,'Admin','Added Student', sName+' -> '+sClass+' ('+num+')'); setSName(''); setSPhone(''); loadAll(); }
@@ -90,7 +89,7 @@ export default function App(){
       </div>
     </div>
   );
-}
+
 function Card({title, val, sub}){ return <div style={{background:'white', padding:16, borderRadius:12}}><small style={{color:'#666'}}>{title}</small><h2 style={{margin:'5px 0'}}>{val}</h2><small>{sub}</small></div> }
 const inp = {width:'100%', padding:12, margin:'6px 0', borderRadius:8, border:'1px solid #ddd', boxSizing:'border-box'};
 const btn = {width:'100%', padding:12, background:'#0F2A4D', color:'white', border:'none', borderRadius:8, cursor:'pointer', fontWeight:'bold'};
